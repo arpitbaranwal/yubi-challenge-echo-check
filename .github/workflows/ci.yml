@@ -1,0 +1,32 @@
+name: Offline Docker Verification CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  docker-offline-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Build offline verification image
+        run: docker build -t yubi-voice-verifier .
+
+      - name: Run full pytest suite inside container (--network=none)
+        run: |
+          docker run --rm --network=none yubi-voice-verifier \
+            python -m pytest -v tests/
+
+      - name: Run 1-command 100k offline pipeline under 180s
+        run: |
+          START_TS=$(date +%s)
+          docker run --rm --network=none yubi-voice-verifier
+          END_TS=$(date +%s)
+          ELAPSED=$((END_TS - START_TS))
+          echo "Container 100k run completed in ${ELAPSED}s"
+          test "${ELAPSED}" -lt 180

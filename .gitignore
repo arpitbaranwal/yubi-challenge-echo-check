@@ -1,0 +1,44 @@
+# Python bytecode & packaging
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.Python
+build/
+dist/
+wheels/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Testing & coverage
+.pytest_cache/
+.hypothesis/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Runtime SQLite WAL databases & generated reports
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+data/
+reports/
+artifacts/
+
+# Local model cache & secrets
+models_cache/
+.cache/
+.env
+.env.*
+
+# Internal audit scratchpad (distill verified entry into SUBMISSION.md Section 8 before freeze)
+AI_AUDIT_NOTES.md
+
+# Isolated 100k stress-audit workspace & outputs
+spectrum_audit_100k/

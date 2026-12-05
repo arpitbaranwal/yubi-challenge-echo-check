@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools==84.0.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "echo-check"
+version = "0.1.0"
+description = "Deterministic-first AI Voice Agent Safety & Invariant Verification Engine (Yubi Challenge Problem 4)"
+readme = "README.md"
+requires-python = ">=3.11,<3.12"
+license = { file = "LICENSE" }
+dependencies = [
+    "aiosqlite==0.21.0",
+    "faiss-cpu==1.15.0",
+    "fastapi==0.129.0",
+    "httpx==0.28.1",
+    "numpy==1.26.4",
+    "pydantic==2.12.5",
+    "PyYAML==6.0.1",
+    "rank-bm25==0.2.2",
+    "rich==15.0.0",
+    "sentence-transformers==6.0.1",
+    "torch==2.14.0",
+    "transformers==5.16.1",
+    "tzdata==2025.3",
+    "uvicorn==0.40.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "hypothesis==6.170.28",
+    "pytest==9.2.0",
+    "pytest-asyncio==1.5.0",
+]
+
+[project.scripts]
+echo-check = "src.main:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-ra"
