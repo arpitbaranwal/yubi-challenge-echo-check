@@ -3,7 +3,7 @@
 - **Candidate Name:** Arpit Baranwal
 - **Institution & Roll Identifier:** VIT Bhopal University | `23BAI11052`
 - **GitHub Repository Link:** `https://github.com/arpitbaranwal/yubi-challenge-echo-check`
-- **Target Commit Hash:** `3699a7eba40bd340abcf490765648d632db84af7`
+- **Target Commit Hash:** `dcef771f0dc8b327dd759095bb6a45d5aab33a83`
 
 ---
 
