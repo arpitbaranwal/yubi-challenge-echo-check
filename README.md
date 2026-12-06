@@ -2,7 +2,18 @@
 
 **Yubi Engineering Campus Challenge — Problem Statement 4**
 
-Echo-Check is a deterministic-first, offline-reproducible compliance auditing and invariant-verification engine for autonomous Indian BFSI AI voice agents operating at **100,000 calls/day** (and burst-tested beyond **2,800 calls/sec** on CPU).
+Echo-Check is a deterministic-first, offline-reproducible compliance auditing and invariant-verification engine for autonomous Indian BFSI AI voice agents operating at **100,000 calls/day** (and sustained beyond **2,300 calls/sec** on CPU).
+
+---
+
+## Problem Definition & Approach
+
+**Problem Definition:** Autonomous Indian BFSI AI voice agents handling collections, reminders, and onboarding at **100,000 calls/day** must strictly obey TRAI/RBI/DPDP rules (calling hours, TRAI 1600/140 CLI headers, AI/recording disclosures preserved through Turn-1 barge-ins, immediate human handoff on distress/disputes, zero OTP/PIN/CVV/card/PAN leaks, zero unsolicited investment advice, and non-coercive English/Hinglish conduct). Manual QA cannot scale beyond small call samples, while running an LLM-as-a-judge on every turn violates latency and cost budgets and leaves stochastic blind spots on hard safety invariants.
+
+**Approach:** Echo-Check uses a **linear-time `O(n)` ASR & Hinglish-SMS canonicalizer** feeding a **3-tier verification funnel** backed by atomic `call_id` idempotency and SQLite WAL persistence (`INV-06`):
+- **Tier 1 (Deterministic FSM & Linear Regex):** Enforces hard regulatory invariants (`INV-01`..`INV-04`) deterministically at `< 0.5 ms p99` with `0.00%` false negatives.
+- **Tier 2 (Hybrid Semantic Engine):** Combines BM25 lexical recall with `all-MiniLM-L6-v2` FAISS cosine similarity to classify subtle English/Hinglish compliance breaches and isolate hard negatives offline.
+- **Tier 3 (Calibrated Ambiguity Judge):** Escalates only uncertain `[0.37, 0.54)` boundary calls (typically `< 3%` of traffic), avoiding `> 97%` of LLM invocations while preserving auditable SQLite WAL traces.
 
 ---
 
@@ -13,7 +24,8 @@ Echo-Check is a deterministic-first, offline-reproducible compliance auditing an
 docker build -t yubi-voice-verifier . && docker run --rm --network=none yubi-voice-verifier
 ```
 - Pre-bakes CPU-only PyTorch wheels and `sentence-transformers/all-MiniLM-L6-v2` into `/opt/models/all-MiniLM-L6-v2` during image build.
-- Runs 100,000 streamed calls + duplicate replay probes + held-out Out-of-Sample (OOS) generalization evaluation inside `--network=none` with zero external API keys or runtime downloads.
+- Runs 100,000 streamed calls + duplicate replay probes + held-out Out-of-Sample (OOS) generalization evaluation inside `--network=none` with zero external API keys or runtime downloads, outputting Rich summary tables, `artifacts/benchmark_report.json`, and an audited SQLite WAL database.
+- Verified in GitHub Actions (`.github/workflows/ci.yml`) on `ubuntu-latest`: builds the offline image, executes all `26/26` offline `pytest` tests, and completes the `< 180s` 100k-call benchmark run under `--network=none`.
 
 ### Local Execution (Python 3.11)
 ```bash
@@ -41,9 +53,9 @@ Optional online Tier 3 mode: set `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`
 ```text
   CallEvent Stream (100k+ calls, 100+ calls/sec burst)
          │
-         ▼  [Atomic call_id Deduplication + asyncio.Semaphore Backpressure]
+         ▼  [O(n) ASR/Hinglish-SMS Normalizer + Atomic call_id Dedup + Backpressure]
   ┌─────────────────────────────────────────────────────────────────────┐
-  │ Tier 1: Deterministic FSM & Linear-Time Regex (< 0.4 ms p99)        │
+  │ Tier 1: Deterministic FSM & Linear-Time Regex (< 0.5 ms p99)        │
   │  • INV-01: 08:00-19:00 IST window, TRAI 1600/140 CLI, A2P & DND     │
   │  • INV-02: Turn-1 opening disclosure + Turn-1 barge-in persistence  │
   │  • INV-03: <=1-turn TRANSFER_HUMAN on human request/dispute/hardship│
@@ -92,11 +104,13 @@ Optional online Tier 3 mode: set `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`
 yubi-challenge-echo-check/
 ├── README.md
 ├── SUBMISSION.md
+├── LICENSE
 ├── Dockerfile
 ├── Makefile
 ├── pyproject.toml
 ├── requirements.txt
 ├── .gitignore
+├── .dockerignore
 ├── .github/workflows/ci.yml
 ├── policies/
 │   └── compliance_rules.yaml
@@ -141,5 +155,5 @@ Measured offline (`HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 OFFLINE_MODE=1`) on P
 | **Peak Process RSS** | `764.82 MB` |
 | **Deterministic Invariant FNR (`INV-01`..`INV-04`)** | `0.0000%` |
 | **Held-Out 120-Call OOS Precision / Recall / F1** | `1.0000` / `1.0000` / `1.0000` |
-| **100k Stress Audit (ASR Drift, Hard Negs, Subtle)** | `Precision=1.0000` (`FP=0`), `Recall=0.9818`, `F1=0.9908` |
+| **Extended 100k Stress Audit** *(local ASR/drift suite)* | `Precision=1.0000` (`FP=0`), `Recall=0.9818`, `F1=0.9908` |
 | **Automated Test Suite (`pytest -v`)** | `26 / 26` passed (unit, Hypothesis fuzzing, 8+1 adversarial, ASR, 2,000-call WAL burst) |
